@@ -54,6 +54,7 @@ fun DetailsScreen(
     onPair: () -> Unit,
     onSetup: () -> Unit,
     onNotify: () -> Unit,
+    onIme: () -> Unit,
 ) {
     val context = LocalContext.current
     val app = context.museDive
@@ -113,6 +114,7 @@ fun DetailsScreen(
                     ActionRow(stringResource(R.string.home_setup), onSetup, outward = false)
                     ActionRow(stringResource(R.string.pair_title), if (setup.agreed) onPair else onSetup, outward = false)
                     ActionRow(stringResource(R.string.notify_title), onNotify, outward = false)
+                    ActionRow(stringResource(R.string.ime_title), onIme, outward = false)
                     if (setup.paired) Key(stringResource(R.string.details_forget), { confirm = true })
                 }
                 if (hasTurn) {

@@ -8,6 +8,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityWindowInfo
@@ -24,6 +25,7 @@ import gg.neighbor.musedive.core.command.Screenshot
 import gg.neighbor.musedive.core.command.ScrollPick
 import gg.neighbor.musedive.core.command.TapKind
 import gg.neighbor.musedive.core.command.TextField
+import gg.neighbor.musedive.ime.MuseImeService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -36,8 +38,15 @@ object AndroidClock : Clock {
 /**
  * core's [PhoneActions] over the accessibility service. Every call finds the service afresh: the owner may turn it
  * off at any time, and then calls answer "not possible" instead of failing.
+ *
+ * Text entry has a second door: when the MuseDive keyboard is the selected input method and
+ * owns a live editor, [focusedField] reports a synthetic field (marked [IME_FIELD]) even if
+ * the app hides its text node from accessibility, and [imeCommit] commits through the
+ * keyboard. That is what lets `phone.type` work in WeChat on Android 11, where the
+ * accessibility input method (Android 13+) does not exist.
  */
 class AccessibilityPhone(context: Context) : PhoneActions {
+
     private val app = context.applicationContext
     private val display = DisplayInfo(app)
     private val launcher = AppLauncher(app)
@@ -45,15 +54,22 @@ class AccessibilityPhone(context: Context) : PhoneActions {
 
     private val service: PilotAccessibilityService? get() = PilotAccessibilityService.current
 
+    /** Our keyboard is selected, so `phone.type`'s auto chain should include the ime method. */
+    private fun museImeSelected(): Boolean =
+        Settings.Secure.getString(app.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            ?.startsWith(app.packageName + "/") == true
+
     override fun readiness() = Readiness(
         accessibility = service != null,
         sdkInt = Build.VERSION.SDK_INT,
         screenshotSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
-        imeAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+        imeAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || museImeSelected(),
     )
 
     override fun lastEventMs() = service?.lastEventMs ?: 0L
+
     override fun displaySizeDp(): Point = display.sizeDp()
+
     override fun activePackage(): String? = service?.rootInActiveWindow?.packageName?.toString()
 
     override fun visiblePackages(): Set<String> {
@@ -89,7 +105,9 @@ class AccessibilityPhone(context: Context) : PhoneActions {
     }
 
     override suspend fun launcherApps(): List<LauncherApp> = withContext(Dispatchers.Default) { launcher.apps() }
+
     override suspend fun launch(app: LauncherApp): Boolean = AppLauncher(service ?: return false).launch(app)
+
     override fun homePackages(): Set<String> = launcher.homePackages()
 
     override suspend fun screenshot(maxSide: Int, quality: Double): Screenshot {
@@ -98,14 +116,46 @@ class AccessibilityPhone(context: Context) : PhoneActions {
         return shooter.jpeg(maxSide, quality)
     }
 
-    override suspend fun focusedField(): TextField? = service?.let { TextEntry(it).focused() }
-    override suspend fun reread(field: TextField): TextField? = service?.let { TextEntry(it).reread(field) }
-    override suspend fun setText(field: TextField, value: String, caret: Int) = service?.let { TextEntry(it).setText(field, value, caret) } == true
-    override suspend fun paste(field: TextField, text: String, replaceAll: Boolean) = service?.let { TextEntry(it).paste(field, text, replaceAll) } == true
-    override suspend fun imeCommit(field: TextField, text: String, replaceAll: Boolean) =
-        service?.let { TextEntry(it).imeCommit(field, text, replaceAll) } == true
+    override suspend fun focusedField(): TextField? {
+        service?.let { TextEntry(it).focused() }?.let { return it }
+        // No accessibility node (WeChat hides it): if our keyboard owns a live editor, that
+        // editor is the focused field, even though we cannot see its node.
+        val ime = MuseImeService.current?.takeIf { it.hasEditor() } ?: return null
+        return TextField(ime.editorText().orEmpty(), -1, -1, false, IME_FIELD)
+    }
 
-    override suspend fun enter(field: TextField): String? = service?.let { TextEntry(it).enter(field) }
+    override suspend fun reread(field: TextField): TextField? {
+        if (field.ref === IME_FIELD) {
+            val ime = MuseImeService.current?.takeIf { it.hasEditor() } ?: return null
+            return TextField(ime.editorText().orEmpty(), -1, -1, false, IME_FIELD)
+        }
+        return service?.let { TextEntry(it).reread(field) }
+    }
+
+    override suspend fun setText(field: TextField, value: String, caret: Int): Boolean {
+        // A synthetic keyboard field has no node to set; fail so the chain reaches ime.
+        if (field.ref === IME_FIELD) return false
+        return service?.let { TextEntry(it).setText(field, value, caret) } == true
+    }
+
+    override suspend fun paste(field: TextField, text: String, replaceAll: Boolean): Boolean {
+        if (field.ref === IME_FIELD) return false
+        return service?.let { TextEntry(it).paste(field, text, replaceAll) } == true
+    }
+
+    override suspend fun imeCommit(field: TextField, text: String, replaceAll: Boolean): Boolean {
+        MuseImeService.current?.takeIf { it.hasEditor() }?.let { return it.commit(text, replaceAll) }
+        return service?.let { TextEntry(it).imeCommit(field, text, replaceAll) } == true
+    }
+
+    override suspend fun enter(field: TextField): String? {
+        if (field.ref === IME_FIELD) {
+            val ime = MuseImeService.current?.takeIf { it.hasEditor() } ?: return null
+            ime.sendEnter()
+            return "muse_ime"
+        }
+        return service?.let { TextEntry(it).enter(field) }
+    }
 
     override suspend fun key(action: KeyAction, field: TextField?): String? {
         val s = service ?: return null
@@ -147,5 +197,10 @@ class AccessibilityPhone(context: Context) : PhoneActions {
         }
         val oneRow = node.collectionInfo?.let { it.rowCount == 1 && it.columnCount > 1 } == true
         return oneRow || (listOf(AccessibilityAction.ACTION_SCROLL_LEFT.id, AccessibilityAction.ACTION_SCROLL_RIGHT.id) + paging).any { it in ids }
+    }
+
+    companion object {
+        /** Marks a [TextField] that stands for the MuseDive keyboard's editor, not a node. */
+        private val IME_FIELD = Any()
     }
 }

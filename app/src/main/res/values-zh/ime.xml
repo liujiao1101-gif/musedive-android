@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_label">MuseDive 输入法</string>
+    <string name="ime_title">Muse 输入法</string>
+    <string name="ime_body">有些 App（如微信）把输入框藏起来，Muse 用平常方式打不进去。切到这个输入法后，Muse 的文字会直接提交进输入框。它没有字母键，也不记录任何东西：不会读取、保存或上传你手动输入的内容。</string>
+    <string name="ime_state">状态</string>
+    <string name="ime_enabled_on">已在系统设置里启用</string>
+    <string name="ime_enabled_off">还没启用 — 先去系统设置里打开</string>
+    <string name="ime_current_on">当前正在使用这个输入法</string>
+    <string name="ime_current_off">当前不是这个输入法</string>
+    <string name="ime_open_settings">打开输入法设置</string>
+    <string name="ime_pick">切换输入法</string>
+    <string name="ime_how">怎么用</string>
+    <string name="ime_how_body">1. 在系统设置里启用 MuseDive 输入法（只需一次）。\n2. 在要让 Muse 打字的 App 里点输入框，再切到 MuseDive 输入法。\n3. Muse 照常 phone.type，文字直接进输入框。\n4. 用完点输入法上的「切换输入法」，选回平时用的键盘。</string>
+    <string name="ime_keyboard_status">MuseDive 输入法 — Muse 可以在这里打字。你手动输入的内容不会被记录。</string>
+    <string name="ime_keyboard_blocked">MuseDive 输入法 — 这里已暂停或被拦截，Muse 不能打字。</string>
+    <string name="ime_key_switch">切换输入法</string>
+    <string name="ime_key_delete">删除</string>
+    <string name="ime_key_enter">回车</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_label">MuseDive keyboard</string>
+    <string name="ime_title">Muse keyboard</string>
+    <string name="ime_body">Some apps (like WeChat) hide their text field, so Muse cannot type into them the usual way. With this keyboard selected, Muse\'s text is committed straight into the field. It has no letter keys and records nothing: it never reads, stores or uploads anything you type by hand.</string>
+    <string name="ime_state">State</string>
+    <string name="ime_enabled_on">Enabled in system settings</string>
+    <string name="ime_enabled_off">Not enabled yet — turn it on in system settings first</string>
+    <string name="ime_current_on">Currently the selected keyboard</string>
+    <string name="ime_current_off">Not the selected keyboard right now</string>
+    <string name="ime_open_settings">Open keyboard settings</string>
+    <string name="ime_pick">Switch keyboard</string>
+    <string name="ime_how">How to use</string>
+    <string name="ime_how_body">1. Enable the MuseDive keyboard in system settings (one time).\n2. In the app where Muse should type, tap the text field, then switch to the MuseDive keyboard.\n3. Muse types with phone.type as usual; the text lands in the field.\n4. To go back, tap “Switch keyboard” on the MuseDive keyboard and pick your usual one.</string>
+    <string name="ime_keyboard_status">MuseDive keyboard — Muse can type here. Nothing you type by hand is recorded.</string>
+    <string name="ime_keyboard_blocked">MuseDive keyboard — typing is paused or blocked here.</string>
+    <string name="ime_key_switch">Switch keyboard</string>
+    <string name="ime_key_delete">Delete</string>
+    <string name="ime_key_enter">Enter</string>
+</resources>
