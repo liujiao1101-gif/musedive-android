@@ -85,7 +85,12 @@ class BlePairingPeripheral(private val context: Context, sdkToken: String) {
             .setConnectable(true)
             .setTimeout(0)
             .build()
-        val data = AdvertiseData.Builder().addServiceUuid(ParcelUuid(UUID.fromString(MuseBleConstants.SERVICE_UUID))).build()
+        // Manufacturer data 0xFFFF/0x02 marks a BLE Muse Gadget that needs no Wi-Fi setup (Link setup
+        // advertisement flags bit 1); without it the Muse app treats this phone as a Wi-Fi/HomeLink gadget.
+        val data = AdvertiseData.Builder()
+            .addServiceUuid(ParcelUuid(UUID.fromString(MuseBleConstants.SERVICE_UUID)))
+            .addManufacturerData(0xFFFF, byteArrayOf(0x02))
+            .build()
         val name = adapter.name.orEmpty()
         val response = AdvertiseData.Builder().setIncludeDeviceName(name.toByteArray().size <= MAX_NAME_BYTES).build()
         advertiser.startAdvertising(settings, data, response, advertising)

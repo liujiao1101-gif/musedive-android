@@ -85,9 +85,13 @@ class MusePairingSession(
         deviceKey: P256KeyPair = P256KeyPair.generate(),
         deviceNonce: ByteArray? = null,
     ): JsonObject {
+        // Accept confirm_press too: gadget setup v2 says BLE gadgets always use it, and current Muse apps may
+        // send it even though device_info advertises confirm_app. The negotiated policy is echoed in the
+        // transcript and pairing_ready so both sides hash the same transcript.
+        val policy = message.string("pairing_policy")
         if (message.number("version") != VERSION.toDouble() ||
             message.string("pairing_auth") != AUTH_COMMUNITY ||
-            message.string("pairing_policy") != POLICY_APP
+            (policy != POLICY_APP && policy != POLICY_BUTTON)
         ) {
             throw MusePairingException("error_pairing_invalid_hello")
         }
@@ -109,7 +113,7 @@ class MusePairingSession(
         val devicePub = deviceKey.publicKey
         val devNonce = deviceNonce ?: MuseCrypto.randomBytes(16)
         val transcript = buildTranscript(
-            community = true, authEpoch = 0, policy = POLICY_APP,
+            community = true, authEpoch = 0, policy = policy!!,
             deviceId = deviceId, nodeId = nodeId, mac = mac, firmwareVersion = firmwareVersion,
             mobilePub = MuseBase64Url.encode(mobilePub), devicePub = MuseBase64Url.encode(devicePub),
             mobileNonce = MuseBase64Url.encode(mobileNonce), deviceNonce = MuseBase64Url.encode(devNonce),
@@ -130,7 +134,7 @@ class MusePairingSession(
             put("firmware_version", JsonPrimitive(firmwareVersion))
             put("pairing_auth", JsonPrimitive(AUTH_COMMUNITY))
             put("pairing_auth_epoch", JsonPrimitive(0))
-            put("pairing_policy", JsonPrimitive(POLICY_APP))
+            put("pairing_policy", JsonPrimitive(policy))
             put("device_pub", JsonPrimitive(MuseBase64Url.encode(devicePub)))
             put("device_nonce", JsonPrimitive(MuseBase64Url.encode(devNonce)))
             put("transcript_hash", JsonPrimitive(MuseBase64Url.encode(transcriptHash)))
