@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Screen { SETUP, HOME, DETAILS, PAIRING }
+enum class Screen { SETUP, HOME, DETAILS, PAIRING, NOTIFY }
 
 @Composable
 private fun Root(resumes: Int) {
@@ -69,8 +69,12 @@ private fun Root(resumes: Int) {
     val setup = remember(resumes, refresh) { SetupState.read(context) }.copy(paired = paired)
     var screen by rememberSaveable { mutableStateOf(if (setup.essentials && context.museDive.prefs.setupStep == null) Screen.HOME else Screen.SETUP) }
     var returnTo by rememberSaveable { mutableStateOf(Screen.HOME) }
-    BackHandler(enabled = screen == Screen.DETAILS || screen == Screen.PAIRING) {
-        screen = if (screen == Screen.PAIRING) returnTo else Screen.HOME
+    BackHandler(enabled = screen == Screen.DETAILS || screen == Screen.PAIRING || screen == Screen.NOTIFY) {
+        screen = when (screen) {
+            Screen.PAIRING -> returnTo
+            Screen.NOTIFY -> Screen.DETAILS
+            else -> Screen.HOME
+        }
     }
     val openPair = {
         returnTo = screen
@@ -88,7 +92,9 @@ private fun Root(resumes: Int) {
         Screen.HOME -> HomeScreen(setup, onDetails = { screen = Screen.DETAILS },
             onSetup = { screen = Screen.SETUP }, onPair = openPair)
         Screen.DETAILS -> DetailsScreen(setup, onBack = { screen = Screen.HOME },
-            onPair = openPair, onSetup = { screen = Screen.SETUP })
+            onPair = openPair, onSetup = { screen = Screen.SETUP },
+            onNotify = { screen = Screen.NOTIFY })
+        Screen.NOTIFY -> NotifyScreen(resumes, onBack = { screen = Screen.DETAILS })
         Screen.PAIRING -> PairingScreen(onBack = { screen = returnTo })
     }
 }

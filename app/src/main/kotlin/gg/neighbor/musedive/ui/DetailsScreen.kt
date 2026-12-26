@@ -48,7 +48,13 @@ import gg.neighbor.musedive.ui.theme.Space
 import gg.neighbor.musedive.ui.theme.StatusRow
 
 @Composable
-fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onSetup: () -> Unit) {
+fun DetailsScreen(
+    setup: SetupState,
+    onBack: () -> Unit,
+    onPair: () -> Unit,
+    onSetup: () -> Unit,
+    onNotify: () -> Unit,
+) {
     val context = LocalContext.current
     val app = context.museDive
     val link by app.status.link.collectAsState()
@@ -106,6 +112,7 @@ fun DetailsScreen(setup: SetupState, onBack: () -> Unit, onPair: () -> Unit, onS
                     SetupLamp(R.string.setup_pairing, setup.paired)
                     ActionRow(stringResource(R.string.home_setup), onSetup, outward = false)
                     ActionRow(stringResource(R.string.pair_title), if (setup.agreed) onPair else onSetup, outward = false)
+                    ActionRow(stringResource(R.string.notify_title), onNotify, outward = false)
                     if (setup.paired) Key(stringResource(R.string.details_forget), { confirm = true })
                 }
                 if (hasTurn) {

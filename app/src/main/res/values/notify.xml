@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notify_title">Notification wake</string>
+    <string name="notify_listener_label">MuseDive notification wake</string>
+    <string name="notify_body">Choose which apps may wake Muse with a new message. Only the apps you switch on are read, and the preview goes only to your own Muse.</string>
+    <string name="notify_master">Wake Muse for new messages</string>
+    <string name="notify_access">Notification access</string>
+    <string name="notify_access_on">Granted</string>
+    <string name="notify_access_off">Not granted — nothing can wake Muse yet</string>
+    <string name="notify_access_open">Open notification access settings</string>
+    <string name="notify_search">Search apps</string>
+    <string name="notify_preview_on">Preview forwarded</string>
+    <string name="notify_preview_off">Reminder only, no preview</string>
+    <string name="notify_blocked">Never-read list — cannot be switched on</string>
+    <string name="notify_last">Last wake</string>
+    <string name="notify_last_none">Nothing yet</string>
+    <string name="notify_last_ok">%1$s · %2$s · sent</string>
+    <string name="notify_last_failed">%1$s · %2$s · failed (%3$s)</string>
+</resources>

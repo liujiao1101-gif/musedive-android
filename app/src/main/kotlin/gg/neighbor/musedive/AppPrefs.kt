@@ -20,8 +20,13 @@ class AppPrefs(context: Context) {
 
     // Persist before sending the first note so a process restart cannot split the conversation.
     @Synchronized
-    fun voiceChat(): UUID? {
-        val key = "voice_side_chat"
+    fun voiceChat(): UUID? = sideChat("voice_side_chat")
+
+    /** The notification-wake conversation, kept apart from the voice one. */
+    @Synchronized
+    fun notifyChat(): UUID? = sideChat("notify_side_chat")
+
+    private fun sideChat(key: String): UUID? {
         val saved = prefs.getString(key, null)
         if (saved != null) return runCatching { UUID.fromString(saved) }.getOrNull()
             ?.takeIf { it.version() == 4 && it.variant() == 2 && it.toString() == saved }
@@ -66,10 +71,80 @@ class AppPrefs(context: Context) {
         _agreed.value = agreed
     }
 
-    private companion object {
-        const val PAUSED = "paused"
-        const val BLOCKED = "blocked_packages"
-        const val AGREED = "disclosure_agreed"
-        const val SHOULD_RUN = "should_run"
+    // --- Notification wake: which apps' notifications may wake Muse, and how the last one went. ---
+
+    private val _notifyEnabled = MutableStateFlow(prefs.getBoolean(NOTIFY_ENABLED, true))
+    /** Master switch for forwarding chosen apps' notifications to Muse. On by default; QQ is the only
+     *  app chosen until the owner picks more, and nothing happens without notification access. */
+    val notifyEnabled: StateFlow<Boolean> = _notifyEnabled.asStateFlow()
+
+    fun setNotifyEnabled(value: Boolean) {
+        prefs.edit().putBoolean(NOTIFY_ENABLED, value).apply()
+        _notifyEnabled.value = value
+    }
+
+    // Absent key (never chosen) means the default, QQ only; a stored empty set means the owner chose none.
+    private val _notifyApps = MutableStateFlow(
+        if (prefs.contains(NOTIFY_APPS)) prefs.getStringSet(NOTIFY_APPS, emptySet()).orEmpty().toSet()
+        else setOf(QQ_PACKAGE),
+    )
+    /** Packages whose notifications wake Muse. Only these are ever read. */
+    val notifyApps: StateFlow<Set<String>> = _notifyApps.asStateFlow()
+
+    fun setNotifyApps(packages: Set<String>) {
+        prefs.edit().putStringSet(NOTIFY_APPS, packages).apply()
+        _notifyApps.value = packages
+    }
+
+    private val _notifyQuietApps = MutableStateFlow(
+        prefs.getStringSet(NOTIFY_QUIET_APPS, emptySet()).orEmpty().toSet(),
+    )
+    /** Chosen packages forwarded as "new message" only, without sender or preview text. */
+    val notifyQuietApps: StateFlow<Set<String>> = _notifyQuietApps.asStateFlow()
+
+    fun setNotifyQuietApps(packages: Set<String>) {
+        prefs.edit().putStringSet(NOTIFY_QUIET_APPS, packages).apply()
+        _notifyQuietApps.value = packages
+    }
+
+    /** The last notification-wake attempt: when, which app, whether it reached Muse, and why not.
+     *  Never the notification's own text. */
+    data class NotifyLast(val atMs: Long, val appLabel: String, val ok: Boolean, val reason: String)
+
+    private val _notifyLast = MutableStateFlow(
+        prefs.getLong(NOTIFY_LAST_AT, 0L).takeIf { it > 0 }?.let { at ->
+            NotifyLast(
+                at,
+                prefs.getString(NOTIFY_LAST_APP, "").orEmpty(),
+                prefs.getBoolean(NOTIFY_LAST_OK, false),
+                prefs.getString(NOTIFY_LAST_REASON, "").orEmpty(),
+            )
+        },
+    )
+    val notifyLast: StateFlow<NotifyLast?> = _notifyLast.asStateFlow()
+
+    fun setNotifyLast(last: NotifyLast) {
+        prefs.edit()
+            .putLong(NOTIFY_LAST_AT, last.atMs)
+            .putString(NOTIFY_LAST_APP, last.appLabel)
+            .putBoolean(NOTIFY_LAST_OK, last.ok)
+            .putString(NOTIFY_LAST_REASON, last.reason)
+            .apply()
+        _notifyLast.value = last
+    }
+
+    companion object {
+        const val QQ_PACKAGE = "com.tencent.mobileqq"
+        private const val PAUSED = "paused"
+        private const val BLOCKED = "blocked_packages"
+        private const val AGREED = "disclosure_agreed"
+        private const val SHOULD_RUN = "should_run"
+        private const val NOTIFY_ENABLED = "notify_wake_enabled"
+        private const val NOTIFY_APPS = "notify_wake_apps"
+        private const val NOTIFY_QUIET_APPS = "notify_wake_quiet_apps"
+        private const val NOTIFY_LAST_AT = "notify_wake_last_at"
+        private const val NOTIFY_LAST_APP = "notify_wake_last_app"
+        private const val NOTIFY_LAST_OK = "notify_wake_last_ok"
+        private const val NOTIFY_LAST_REASON = "notify_wake_last_reason"
     }
 }

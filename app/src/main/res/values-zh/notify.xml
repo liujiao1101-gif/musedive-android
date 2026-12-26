@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notify_title">通知唤醒</string>
+    <string name="notify_listener_label">MuseDive 通知唤醒</string>
+    <string name="notify_body">选择哪些应用的新消息可以唤醒 Muse。只有你打开的应用会被读取，预览只发给你自己的 Muse。</string>
+    <string name="notify_master">新消息唤醒 Muse</string>
+    <string name="notify_access">通知使用权</string>
+    <string name="notify_access_on">已授予</string>
+    <string name="notify_access_off">未授予 — 还不能唤醒 Muse</string>
+    <string name="notify_access_open">打开通知使用权设置</string>
+    <string name="notify_search">搜索应用</string>
+    <string name="notify_preview_on">转发预览文本</string>
+    <string name="notify_preview_off">只提醒，不转发预览</string>
+    <string name="notify_blocked">永不读取名单 — 不能开启</string>
+    <string name="notify_last">最近一次唤醒</string>
+    <string name="notify_last_none">还没有</string>
+    <string name="notify_last_ok">%1$s · %2$s · 已送达</string>
+    <string name="notify_last_failed">%1$s · %2$s · 失败（%3$s）</string>
+</resources>

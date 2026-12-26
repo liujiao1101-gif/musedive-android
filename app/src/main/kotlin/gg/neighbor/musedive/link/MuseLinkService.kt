@@ -23,11 +23,13 @@ import gg.neighbor.musedive.core.command.OwnerPolicy
 import gg.neighbor.musedive.core.command.PhoneDispatcher
 import gg.neighbor.musedive.core.link.DefaultNetwork
 import gg.neighbor.musedive.core.link.GadgetConnection
+import gg.neighbor.musedive.core.link.GadgetSession
 import gg.neighbor.musedive.core.link.GadgetTools
 import gg.neighbor.musedive.core.link.LinkState
 import gg.neighbor.musedive.cue.Notifications
 import gg.neighbor.musedive.cue.WorkNotifier
 import gg.neighbor.musedive.museDive
+import gg.neighbor.musedive.notify.NotifyWake
 import gg.neighbor.musedive.talk.TalkController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -145,6 +147,13 @@ class MuseLinkService : Service() {
         }
     }
 
+    /** The registered session and this gadget's node id, for a notification wake; null while the link is down. */
+    fun wakeSession(): Pair<GadgetSession, String>? {
+        val current = connection ?: return null
+        val session = current.session?.takeIf { it.isRegistered } ?: return null
+        return session to current.record.nodeId
+    }
+
     // Started only after startForeground: its notification would otherwise overwrite a newer one posted from here.
     private fun followStatusInNotification() {
         if (notificationJob != null) return
@@ -201,6 +210,8 @@ class MuseLinkService : Service() {
             else -> AppStatus.Link.Connecting
         }
         if (state != LinkState.Connected) dispatcher.museGone()
+        // A notification wake that failed while the link was down gets its one retry now.
+        if (state == LinkState.Connected) NotifyWake.onLinkReady(this)
     }
 
     /**
