@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -61,7 +62,7 @@ class MuseImeService : InputMethodService() {
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(key(R.string.ime_key_switch) { showInputMethodPicker() })
+            addView(key(R.string.ime_key_switch) { getSystemService(InputMethodManager::class.java)?.showInputMethodPicker() })
             addView(key(R.string.ime_key_delete) { deleteOne() })
             addView(key(R.string.ime_key_enter) { sendEnter() })
         }
